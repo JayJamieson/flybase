@@ -1,0 +1,29 @@
+{{define "hookedit"}}{{template "header" .}}
+{{with .Editor}}
+<p><a href="/tenants/{{.TenantName}}">← {{.TenantName}}</a></p>
+<div class="card">
+  <form method="post" action="/tenants/{{.TenantName}}/hooks/save">
+    <input type="hidden" name="is_new" value="{{if .IsNew}}true{{else}}false{{end}}">
+    <label class="field" style="margin-bottom:.75rem">Filename
+      {{if .IsNew}}
+        <input name="filename" value="{{.Filename}}" placeholder="app.pb.js  or  views/page.html"
+          size="40" autofocus required>
+      {{else}}
+        <input name="filename" value="{{.Filename}}" readonly style="opacity:.7">
+      {{end}}
+    </label>
+    <p class="muted" style="margin:0 0 .5rem">
+      A root-level <code>*.pb.js</code> hook or a single-level <code>views/*.html</code>
+      template. The <code>platform_</code> prefix is reserved.
+    </p>
+    <textarea name="content" rows="22" spellcheck="false"
+      style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:.6rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">{{.Content}}</textarea>
+    <div style="margin-top:.75rem;display:flex;gap:.6rem">
+      <button class="primary" type="submit">Save to registry</button>
+      <a class="btn" href="/tenants/{{.TenantName}}">Cancel</a>
+    </div>
+    <p class="muted" style="margin:.6rem 0 0">Saving stores the file; it applies on the instance after you <strong>Sync</strong>.</p>
+  </form>
+</div>
+{{end}}
+{{template "footer" .}}{{end}}

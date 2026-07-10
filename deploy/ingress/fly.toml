@@ -1,0 +1,41 @@
+app = "pbplatform"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+# SQLite registry lives on this volume.
+[[mounts]]
+  source = "cp_data"
+  destination = "/data"
+
+[env]
+  REGISTRY_PATH = "/data/registry.db"
+  PUBLIC_ADDR = ":8080"
+  ADMIN_ADDR = ":8082"
+  ROUTER_MODE = "path"
+  # FLY_ORG, TENANT_IMAGE, PRIMARY_REGION set here or via `fly secrets`.
+  # For subdomain mode also set (or via secrets):
+  #   ROUTER_MODE = "subdomain", BASE_DOMAIN, CONTROL_PLANE_HOST.
+
+# Public ingress + control-plane API. Keep at least one machine warm so the
+# CLI always has something to talk to and the Flycast health poll can run.
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+# Tenants are network-isolated and never call back to the control plane, so
+# there is no inbound internal listener for them. Liveness comes from the
+# control plane polling the tenant's Flycast health endpoint; hook updates are
+# pushed CP -> tenant.
+#
+# The operator admin console listens on :8082 but is intentionally NOT declared
+# as a service here, so no public IP maps to it. Reach it over the private
+# network:  fly proxy 8082:8082 -a pbplatform  then open http://localhost:8082
+# and sign in with PLATFORM_ADMIN_TOKEN.
+
+# Set secrets (never in fly.toml):
+#   fly secrets set FLY_API_TOKEN=... PLATFORM_ADMIN_TOKEN=... -a pbplatform

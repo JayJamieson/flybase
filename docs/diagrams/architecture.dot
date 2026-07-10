@@ -1,0 +1,78 @@
+digraph flybase {
+  graph [rankdir=TB, dpi=150, fontname="Helvetica", fontsize=11, labelloc=t,
+         label="flybase — multi-tenant PocketBase on Fly.io\nControl plane + ingress, per-tenant isolated apps, push-based JS hooks", nodesep=0.35, ranksep=0.6, splines=spline, compound=true];
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor=white, color="#555555"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  /* ---------- clients ---------- */
+  subgraph cluster_clients {
+    label="clients"; style="rounded,dashed"; color="#999999"; fontsize=10;
+    admin  [label="operator\n(pbctl CLI)", fillcolor="#fde9d9"];
+    user   [label="end user\n(flybase CLI)", fillcolor="#e6f0ff"];
+    browser[label="browser\n(PocketBase UI / API)", fillcolor="#eeeeee"];
+  }
+
+  /* ---------- combined control-plane + ingress app ---------- */
+  subgraph cluster_cp {
+    label="pbplatform  —  public app, DEFAULT 6PN network (min 1 machine warm)";
+    style="rounded,filled"; fillcolor="#f6fbf6"; color="#3a7d3a"; fontsize=11;
+
+    adminapi  [label="Admin API  /api/*\nBearer PLATFORM_ADMIN_TOKEN\n(fail-closed)", fillcolor="#fde9d9"];
+    pubapi    [label="Public API  /public/*\nregister/login → flyu_ token\nquota: 5 instances/user", fillcolor="#e6f0ff"];
+    ingress   [label="Ingress\nreverse proxy\n(strip /<name>)", fillcolor="#dbe9ff"];
+    registry  [label="Registry (SQLite on volume)\ntenants · users · api_tokens · tenant_hooks", shape=cylinder, fillcolor="#fff6da"];
+    flyclient [label="flyclient\n(fly-go / flaps)", fillcolor="#f0e6ff"];
+  }
+
+  flaps [label="Fly Machines API (flaps)", shape=component, fillcolor="#f0e6ff"];
+
+  /* ---------- tenant apps ---------- */
+  subgraph cluster_t1 {
+    label="pb-alice  —  own island network  pb-alice-net  (internal-only)";
+    style="rounded,filled"; fillcolor="#f3f3f8"; color="#6a6a9a"; fontsize=10;
+    sup1 [label="supervisor (init)\nseeds superuser · serves PB\n--hooksDir on volume · hooksWatch", fillcolor="#ffffff"];
+    pb1  [label="PocketBase  :8080", fillcolor="#e8fbe8"];
+    adm1 [label="admin listener  :8091\nBearer admin_token", fillcolor="#e6f0ff"];
+    vol1 [label="volume /pb/pb_data\npb_hooks/  pb_migrations/", shape=cylinder, fillcolor="#fff6da"];
+  }
+
+  subgraph cluster_t2 {
+    label="pb-bob  —  own island network  pb-bob-net";
+    style="rounded,filled"; fillcolor="#f3f3f8"; color="#6a6a9a"; fontsize=10;
+    t2 [label="supervisor → PocketBase :8080\n+ admin :8091  ·  volume", fillcolor="#ffffff"];
+  }
+
+  /* ---------- control / provisioning flows (orange) ---------- */
+  admin   -> adminapi [color="#d2691e", penwidth=1.6, label="HTTPS+JSON"];
+  user    -> pubapi   [color="#1f6feb", penwidth=1.6, label="HTTPS+JSON"];
+  adminapi -> registry [color="#888888"];
+  pubapi   -> registry [color="#888888"];
+  adminapi -> flyclient [color="#d2691e", penwidth=1.6, label="provision / start / stop / restart / delete"];
+  pubapi   -> flyclient [color="#1f6feb", penwidth=1.6, label="own instances"];
+  flyclient -> flaps [color="#d2691e", penwidth=1.6,
+     label="CreateApp(network=pb-<name>-net)\nAssignIP(network=default)\nvolume · launch · start/stop/delete"];
+  flaps -> sup1 [color="#d2691e", style=dashed, lhead=cluster_t1, label="creates 1 machine + volume"];
+  flaps -> t2   [color="#d2691e", style=dashed, lhead=cluster_t2];
+
+  /* ---------- data-plane: browser → ingress → tenant (blue) ---------- */
+  browser -> ingress [color="#1f6feb", penwidth=1.8, label="GET /<name>/..."];
+  ingress -> pb1 [color="#1f6feb", penwidth=1.8, lhead=cluster_t1,
+     label="reverse proxy over <app>.flycast:80\n(Flycast on DEFAULT net → wakes machine)"];
+
+  /* ---------- hook push + health (green / gray) ---------- */
+  adminapi -> adm1 [color="#2e8b57", penwidth=1.6, lhead=cluster_t1,
+     label="hook sync: PUT /admin/hooks\n(Bearer admin_token, over flycast:8091)"];
+  pubapi  -> adm1 [color="#2e8b57", style=dashed];
+  adminapi -> pb1 [color="#888888", style=dotted, label="poll /api/health"];
+
+  /* ---------- inside a tenant ---------- */
+  sup1 -> pb1  [color="#333333", label="runs"];
+  sup1 -> adm1 [color="#333333"];
+  adm1 -> vol1 [color="#2e8b57", label="write *.pb.js"];
+  vol1 -> pb1  [color="#2e8b57", style=dashed, label="hooksWatch reload"];
+
+  /* ---------- isolation callout ---------- */
+  iso [shape=note, fillcolor="#fff0f0", color="#b03030", fontsize=9,
+       label="Network isolation (untrusted tenant JS = RCE):\l• each tenant on its OWN 6PN → cannot reach pbplatform or peers\l• Flycast IP on DEFAULT net → only the control plane can reach the tenant\l• no tenant→control-plane calls (all-push); liveness via health poll\l"];
+  iso -> flaps [style=invis];
+}

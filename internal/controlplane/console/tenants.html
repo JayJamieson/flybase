@@ -1,0 +1,49 @@
+{{define "tenants"}}{{template "header" .}}
+<div class="card">
+  <form class="row" method="post" action="/tenants">
+    <label class="field">Name
+      <input name="name" placeholder="alice" required pattern="[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?">
+    </label>
+    <label class="field">Region
+      <input name="region" placeholder="iad" size="6">
+    </label>
+    <label class="field">Owner email <span class="muted">(optional)</span>
+      <input name="owner_email" type="email" placeholder="user@example.com">
+    </label>
+    <button class="primary" type="submit">Create tenant</button>
+  </form>
+</div>
+
+<div class="overflow">
+<table>
+  <thead>
+    <tr><th>Name</th><th>Status</th><th>Region</th><th>Owner</th><th>Created</th><th>Actions</th></tr>
+  </thead>
+  <tbody>
+  {{range .Tenants}}
+    <tr>
+      <td><a href="/tenants/{{.Name}}">{{.Name}}</a>
+        {{if .Disabled}}<span class="chip disabled">disabled</span>{{end}}</td>
+      <td><span class="chip {{.Status}}">{{.Status}}</span></td>
+      <td>{{.Region}}</td>
+      <td>{{if .Owner}}{{.Owner}}{{else}}<span class="muted">platform</span>{{end}}</td>
+      <td class="muted">{{.CreatedAt}}</td>
+      <td>
+        <div class="actions">
+          <form class="inline" method="post" action="/tenants/{{.Name}}/start"><button>Start</button></form>
+          <form class="inline" method="post" action="/tenants/{{.Name}}/stop"><button>Stop</button></form>
+          {{if .Disabled}}
+            <form class="inline" method="post" action="/tenants/{{.Name}}/enable"><button>Enable</button></form>
+          {{else}}
+            <form class="inline" method="post" action="/tenants/{{.Name}}/disable"><button>Disable</button></form>
+          {{end}}
+        </div>
+      </td>
+    </tr>
+  {{else}}
+    <tr><td colspan="6" class="muted">No tenants yet.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{template "footer" .}}{{end}}

@@ -1,0 +1,90 @@
+{{define "header"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · flybase console</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --fg: #16181d; --muted: #6b7280; --line: #e2e4e9;
+    --card: #ffffff; --accent: #2563eb; --danger: #b91c1c; --ok: #15803d;
+    --warn: #b45309; --chip: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --fg: #e6e8ec; --muted: #9aa1ac; --line: #262a31;
+      --card: #171a20; --accent: #60a5fa; --danger: #f87171; --ok: #4ade80;
+      --warn: #fbbf24; --chip: #22262e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header.top { display: flex; align-items: center; gap: 1.25rem;
+    padding: .8rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--card); }
+  header.top .brand { font-weight: 700; letter-spacing: -.01em; }
+  header.top nav { display: flex; gap: 1rem; }
+  header.top nav a { color: var(--muted); text-decoration: none; }
+  header.top nav a:hover { color: var(--fg); }
+  header.top .spacer { flex: 1; }
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.35rem; margin: 0 0 1rem; letter-spacing: -.01em; }
+  a { color: var(--accent); }
+  .flash { padding: .6rem .85rem; border-radius: 8px; margin: 0 0 1rem; }
+  .flash.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .flash.err { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+  table { width: 100%; border-collapse: collapse; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--line);
+    vertical-align: middle; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .chip { display: inline-block; padding: .1rem .5rem; border-radius: 999px;
+    background: var(--chip); font-size: .8rem; color: var(--muted); }
+  .chip.healthy { color: var(--ok); }
+  .chip.provisioning { color: var(--warn); }
+  .chip.error { color: var(--danger); }
+  .chip.disabled { color: var(--danger); }
+  .actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+  button, .btn { font: inherit; padding: .35rem .7rem; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+    cursor: pointer; text-decoration: none; display: inline-block; }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  form.inline { display: inline; margin: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 1.1rem 1.25rem; margin: 0 0 1.25rem; }
+  .grid { display: grid; grid-template-columns: 180px 1fr; gap: .5rem 1rem; }
+  .grid dt { color: var(--muted); }
+  .grid dd { margin: 0; word-break: break-all; }
+  code { background: var(--chip); padding: .1rem .35rem; border-radius: 5px; }
+  input, select { font: inherit; padding: .4rem .55rem; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+  label.field { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .overflow { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">flybase</span>
+  <nav>
+    <a href="/">Tenants</a>
+    <a href="/users">Users</a>
+  </nav>
+  <span class="spacer"></span>
+  <form class="inline" method="post" action="/logout"><button>Sign out</button></form>
+</header>
+<main>
+  <h1>{{.Title}}</h1>
+  {{if .Msg}}<div class="flash ok">{{.Msg}}</div>{{end}}
+  {{if .Err}}<div class="flash err">{{.Err}}</div>{{end}}
+{{end}}
+
+{{define "footer"}}
+</main>
+</body>
+</html>
+{{end}}

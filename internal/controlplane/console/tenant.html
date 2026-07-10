@@ -1,0 +1,134 @@
+{{define "tenant"}}{{template "header" .}}
+{{with .Tenant}}
+<p><a href="/">← all tenants</a></p>
+
+<div class="card">
+  <dl class="grid">
+    <dt>App</dt><dd><code>{{.App}}</code></dd>
+    <dt>Status</dt><dd><span class="chip {{.Status}}">{{.Status}}</span>
+      {{if .Disabled}}<span class="chip disabled">disabled</span>{{end}}</dd>
+    <dt>Region</dt><dd>{{.Region}}</dd>
+    <dt>Machine</dt><dd>{{if .MachineID}}<code>{{.MachineID}}</code>{{else}}<span class="muted">—</span>{{end}}</dd>
+    <dt>Owner</dt><dd>{{if .Owner}}{{.Owner}}{{else}}<span class="muted">platform-owned</span>{{end}}</dd>
+    <dt>Created</dt><dd class="muted">{{.CreatedAt}}</dd>
+    <dt>Admin dashboard</dt><dd><a href="{{.AdminURL}}" target="_blank" rel="noopener">{{.AdminURL}}</a></dd>
+    {{if .LastError}}<dt>Last error</dt><dd style="color:var(--danger)">{{.LastError}}</dd>{{end}}
+  </dl>
+</div>
+
+<div class="card">
+  <dl class="grid">
+    <dt>Superuser email</dt><dd>{{if .AdminEmail}}<code>{{.AdminEmail}}</code>{{else}}<span class="muted">not available yet</span>{{end}}</dd>
+    <dt>Superuser password</dt><dd>{{if .AdminPassword}}<code>{{.AdminPassword}}</code>{{else}}<span class="muted">not available yet</span>{{end}}</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <dl class="grid">
+    <dt>Running image</dt><dd>
+      {{if .ImageErr}}<span class="muted">unavailable: {{.ImageErr}}</span>
+      {{else if .ImageCurrent}}<code>{{.ImageCurrent}}</code>
+        {{if .ImageOutdated}}<span class="chip provisioning">outdated</span>{{else}}<span class="chip healthy">up to date</span>{{end}}
+      {{else}}<span class="muted">—</span>{{end}}</dd>
+    <dt>Target image</dt><dd>{{if .ImageTarget}}<code>{{.ImageTarget}}</code>{{else}}<span class="muted">TENANT_IMAGE unset</span>{{end}}</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <strong>Database</strong>
+  <p class="muted" style="margin:.4rem 0 .7rem">
+    Collections, schema, and records live in the instance's own PocketBase
+    dashboard. Schema changes there generate migrations on the tenant volume.</p>
+  <a class="btn primary" href="{{.AdminURL}}" target="_blank" rel="noopener">Open PocketBase dashboard (/_/)</a>
+</div>
+
+<div class="card">
+  <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+    <strong>Hooks &amp; templates</strong>
+    <span style="flex:1"></span>
+    <a class="btn" href="/tenants/{{.Name}}/hooks/new">+ Add file</a>
+    <a class="btn" href="/tenants/{{.Name}}?check=1#drift">Check instance ↔ registry</a>
+  </div>
+  <p class="muted" style="margin:.5rem 0 0">
+    Stored in the control plane (source of truth) and pushed to the instance on Sync.
+    Last synced: {{if .LastSync}}{{.LastSync}}{{else}}<span style="color:var(--warn)">never</span>{{end}}
+  </p>
+  {{if .Hooks}}
+  <div class="overflow" style="margin-top:.6rem">
+  <table>
+    <thead><tr><th>File</th><th>Size</th><th>Updated</th><th>Actions</th></tr></thead>
+    <tbody>
+    {{range .Hooks}}
+      <tr>
+        <td><code>{{.Filename}}</code></td>
+        <td>{{.Size}} B</td>
+        <td class="muted">{{.UpdatedAt.Format "2006-01-02 15:04"}}</td>
+        <td class="actions">
+          <a class="btn" href="/tenants/{{$.Tenant.Name}}/hooks/edit/{{.Filename}}">Edit</a>
+          <form class="inline" method="post" action="/tenants/{{$.Tenant.Name}}/hooks/delete/{{.Filename}}"
+            onsubmit="return confirm('Delete {{.Filename}} from the stored set? (applies on next Sync)')">
+            <button class="danger">Delete</button></form>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="muted" style="margin:.4rem 0 0">No stored hooks or templates yet — use “Add file”.</p>{{end}}
+  <form class="inline" method="post" action="/tenants/{{.Name}}/hooks/sync" style="margin-top:.75rem;display:flex;gap:.6rem;align-items:center">
+    <button class="primary">Sync to instance</button>
+    <label style="font-size:.85rem;color:var(--muted)"><input type="checkbox" name="restart" value="true"> restart after sync</label>
+  </form>
+</div>
+
+{{if .Drift}}
+<div class="card" id="drift">
+  <strong>Drift check — registry ↔ instance</strong>
+  {{if not .Drift.Available}}
+    <p class="muted" style="margin:.5rem 0 0">{{.Drift.Note}}</p>
+  {{else}}
+    {{if .Drift.Drifted}}
+      <div class="flash err" style="margin:.6rem 0">Drifted — the running instance does not match the stored set. Sync to align.</div>
+      <form class="inline" method="post" action="/tenants/{{.Name}}/hooks/sync"><button class="primary">Sync now to align</button></form>
+    {{else}}
+      <div class="flash ok" style="margin:.6rem 0">In sync — the instance matches the stored set 1:1.</div>
+    {{end}}
+    <div class="overflow" style="margin-top:.6rem">
+    <table>
+      <thead><tr><th>File</th><th>Status</th></tr></thead>
+      <tbody>
+      {{range .Drift.Files}}
+        <tr><td><code>{{.Name}}</code></td>
+          <td>{{if .OK}}<span class="chip healthy">{{.Status}}</span>{{else}}<span class="chip error">{{.Status}}</span>{{end}}</td></tr>
+      {{else}}
+        <tr><td colspan="2" class="muted">No tenant-managed files on either side.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+  {{end}}
+</div>
+{{end}}
+
+<div class="card">
+  <strong>Actions</strong>
+  <div class="actions" style="margin-top:.6rem">
+    <form class="inline" method="post" action="/tenants/{{.Name}}/start"><button>Start</button></form>
+    <form class="inline" method="post" action="/tenants/{{.Name}}/stop"><button>Stop</button></form>
+    <form class="inline" method="post" action="/tenants/{{.Name}}/restart"><button>Restart</button></form>
+    {{if .Disabled}}
+      <form class="inline" method="post" action="/tenants/{{.Name}}/enable"><button>Enable</button></form>
+    {{else}}
+      <form class="inline" method="post" action="/tenants/{{.Name}}/disable"><button>Disable</button></form>
+    {{end}}
+    <form class="inline" method="post" action="/tenants/{{.Name}}/upgrade"><button>Upgrade image</button></form>
+    <form class="inline" method="post" action="/tenants/{{.Name}}/delete"
+      onsubmit="return confirm('Delete {{.Name}} — destroy its machine, volume and app. This cannot be undone. Continue?')">
+      <button class="danger">Delete</button></form>
+    <form class="inline" method="post" action="/tenants/{{.Name}}/delete"
+      onsubmit="return confirm('Force delete: remove the registry record even if Fly teardown fails. Continue?')">
+      <input type="hidden" name="force" value="true"><button class="danger">Force delete</button></form>
+  </div>
+</div>
+{{end}}
+{{template "footer" .}}{{end}}

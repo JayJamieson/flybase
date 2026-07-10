@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>flybase — managed PocketBase instances</title>
+<style>
+  :root { color-scheme: light dark; --fg:#111; --muted:#666; --bg:#fff; --card:#f6f7f9; --border:#e3e5e8; --accent:#2a6df4; --code:#0b1020; --codefg:#e6e6e6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e8eaed; --muted:#9aa0a6; --bg:#0f1115; --card:#171a21; --border:#262a33; --accent:#6ea8fe; --code:#0b0d12; --codefg:#e6e6e6; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  .wrap { max-width:720px; margin:0 auto; padding:3rem 1.25rem 4rem; }
+  header h1 { font-size:2.4rem; margin:0 0 .25rem; letter-spacing:-.02em; }
+  header p.tag { color:var(--muted); font-size:1.1rem; margin:0 0 2rem; }
+  h2 { font-size:1.25rem; margin:2.5rem 0 .75rem; }
+  a { color:var(--accent); }
+  p { margin:.5rem 0; }
+  ol { padding-left:1.25rem; }
+  ol li { margin:.4rem 0; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem 1.15rem; }
+  pre { background:var(--code); color:var(--codefg); border-radius:8px; padding:.9rem 1rem; overflow-x:auto; margin:.5rem 0; font-size:.85rem; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  p code, li code { background:var(--card); border:1px solid var(--border); border-radius:4px; padding:.05rem .35rem; font-size:.85em; }
+  .tabs { display:flex; gap:.5rem; margin:.5rem 0; flex-wrap:wrap; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  footer { margin-top:3rem; padding-top:1.5rem; border-top:1px solid var(--border); color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>flybase</h1>
+    <p class="tag">Your own PocketBase instance, deployed and managed from the command line.</p>
+  </header>
+
+  <p>flybase runs isolated <a href="https://pocketbase.io">PocketBase</a> instances for you on
+  Fly.io. Each instance is a real PocketBase with its own database, admin dashboard, JS hooks,
+  server-rendered templates, and static frontend hosting — created, deployed, and upgraded with a
+  single CLI. Instances scale to zero when idle and wake on the first request.</p>
+
+  <h2>Install the CLI</h2>
+  <p class="muted">macOS / Linux</p>
+  <pre><code>curl -fsSL {{BASE_URL}}/install.sh | sh</code></pre>
+  <p class="muted">Windows (PowerShell)</p>
+  <pre><code>irm {{BASE_URL}}/install.ps1 | iex</code></pre>
+  <p class="muted">Prebuilt binaries for macOS, Linux, and Windows (amd64 + arm64) are published on
+  <a href="https://github.com/JayJamieson/flybase/releases">GitHub Releases</a>.</p>
+
+  <h2>Quick start — register</h2>
+  <div class="card">
+    <pre><code>flybase register you@example.com   # prompts for a password
+flybase login    you@example.com   # already registered? sign in</code></pre>
+    <p style="margin:.75rem 0 0" class="muted">Installed binaries already target
+    this host. For a source build, set <code>FLYBASE_URL={{BASE_URL}}</code>.</p>
+  </div>
+
+  <h2>Quick start — deploy your first instance</h2>
+  <div class="card">
+    <pre><code># create instance "myapp" and wait until it's healthy
+flybase create myapp -password &lt;pb-admin-password&gt; -wait
+
+flybase ls          # list your instances
+flybase get myapp   # URLs + status</code></pre>
+    <p style="margin:.75rem 0 0">Then open the admin dashboard at
+    <code>{{TENANT_ADMIN_URL}}</code> and log in with your email + that password
+    (your PocketBase superuser is your email + the password above).</p>
+  </div>
+
+  <h2>Go further</h2>
+  <ol>
+    <li><strong>Server logic:</strong> <code>flybase hooks push myapp ./hook.pb.js</code> then <code>flybase hooks sync myapp</code></li>
+    <li><strong>Server-rendered HTML:</strong> push a <code>*.html</code> template (stored under <code>views/</code>) and render it with <code>$template</code></li>
+    <li><strong>Static frontend:</strong> <code>flybase deploy myapp ./dist</code></li>
+    <li><strong>Stay current:</strong> <code>flybase image myapp</code> / <code>flybase upgrade myapp</code></li>
+  </ol>
+
+  <footer>
+    <p><a href="https://github.com/JayJamieson/flybase">Source &amp; docs on GitHub</a> ·
+    Built on <a href="https://pocketbase.io">PocketBase</a> and <a href="https://fly.io">Fly.io</a></p>
+  </footer>
+</div>
+</body>
+</html>

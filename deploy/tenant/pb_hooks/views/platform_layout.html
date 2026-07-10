@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{block "title" .}}{{.appName}}{{end}}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5; }
+        code { background: #f2f2f2; padding: .1rem .3rem; border-radius: .2rem; }
+        footer { margin-top: 2rem; color: #888; font-size: .85rem; }
+    </style>
+</head>
+<body>
+    {{block "body" .}}Default app body...{{end}}
+    <footer>Rendered server-side by PocketBase — {{.appName}}</footer>
+</body>
+</html>

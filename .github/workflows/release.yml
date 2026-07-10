@@ -1,0 +1,64 @@
+name: release
+
+# Cut a release by pushing a semver tag:
+#   git tag v0.1.0 && git push origin v0.1.0
+# This cross-compiles the flybase + pbctl CLIs for macOS/Linux/Windows
+# (amd64 + arm64), publishes them to a GitHub Release, and attaches a
+# checksums.txt that the install scripts verify against.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build binaries
+        env:
+          CGO_ENABLED: "0"
+          VERSION: ${{ github.ref_name }}
+          # The control-plane host baked into released CLIs so they work with no
+          # config. Defaults to the subdomain-era control-plane host; override
+          # per-repo by setting the FLYBASE_DEFAULT_URL Actions variable.
+          # $FLYBASE_URL / -url still override at runtime.
+          FLYBASE_DEFAULT_URL: ${{ vars.FLYBASE_DEFAULT_URL || 'https://api-flybase.jaythedeveloper.tech' }}
+        run: |
+          set -eu
+          mkdir -p dist
+          platforms="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64"
+          for cmd in flybase pbctl; do
+            for p in $platforms; do
+              os=${p%/*}; arch=${p#*/}
+              ext=""; [ "$os" = "windows" ] && ext=".exe"
+              out="dist/${cmd}-${os}-${arch}${ext}"
+              echo "building $out"
+              GOOS="$os" GOARCH="$arch" go build -trimpath \
+                -ldflags "-s -w -X main.version=${VERSION} -X main.defaultURL=${FLYBASE_DEFAULT_URL}" \
+                -o "$out" "./cmd/${cmd}"
+            done
+          done
+
+      - name: Checksums
+        run: cd dist && sha256sum flybase-* pbctl-* > checksums.txt
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

@@ -1,0 +1,10 @@
+{{define "title"}}Hello from {{.appName}}{{end}}
+{{define "body"}}
+<h1>Hello world 👋</h1>
+<p>This page is rendered on the server by a PocketBase JS template
+(<code>$template.loadFiles</code>).</p>
+<ul>
+    <li><strong>App name:</strong> {{.appName}}</li>
+    <li><strong>App base URL:</strong> <a href="{{.appURL}}">{{.appURL}}</a></li>
+</ul>
+{{end}}

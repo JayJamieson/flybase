@@ -1,0 +1,34 @@
+digraph hooks {
+  graph [rankdir=LR, dpi=150, fontname="Helvetica", fontsize=11, labelloc=t,
+         label="PocketBase JS hook extensions — store → sync → push → reload (isolation-safe, all-push)", ranksep=0.7, nodesep=0.45, compound=true];
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor=white, color="#555555"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  user [label="user\nflybase hooks push / sync", fillcolor="#e6f0ff"];
+
+  subgraph cluster_cp {
+    label="pbplatform (control plane)"; style="rounded,filled"; fillcolor="#f6fbf6"; color="#3a7d3a";
+    pubapi [label="Public API\n/public/instances/{name}/hooks/*", fillcolor="#e6f0ff"];
+    reg    [label="registry.tenant_hooks\n(source of truth)", shape=cylinder, fillcolor="#fff6da"];
+  }
+
+  subgraph cluster_tenant {
+    label="tenant pb-<name>  (own network; reached only via Flycast on DEFAULT net)";
+    style="rounded,filled"; fillcolor="#f3f3f8"; color="#6a6a9a";
+    adm  [label="supervisor admin listener\n:8091  Bearer admin_token", fillcolor="#e6f0ff"];
+    vol  [label="volume /pb/pb_data/pb_hooks\nuser *.pb.js  +  platform_*.pb.js", shape=cylinder, fillcolor="#fff6da"];
+    pb   [label="PocketBase\n--hooksWatch (reload on change)", fillcolor="#e8fbe8"];
+  }
+
+  seed [shape=note, fillcolor="#eef4ff", color="#3a6ea5", fontsize=9,
+        label="on boot: supervisor re-seeds platform_*\nfrom image /pb/seed → volume,\nthen PB loads all hooks from the volume\n(no callout → survives isolation & cold start)"];
+
+  user   -> pubapi [label="1. PUT hook {file}.pb.js\n   (validated: *.pb.js, no platform_)", penwidth=1.5, color="#1f6feb"];
+  pubapi -> reg    [label="2. store"];
+  user   -> pubapi [label="3. POST hooks/sync [?restart]", style=dashed, color="#1f6feb"];
+  reg    -> pubapi [label="4. read full set", style=dashed];
+  pubapi -> adm    [label="5. PUT /admin/hooks (full set)\n   over <app>.flycast:8091\n   Bearer admin_token — wakes machine", penwidth=1.6, color="#2e8b57", lhead=cluster_tenant];
+  adm    -> vol    [label="6. write user hooks;\n   drop removed;\n   keep platform_*", color="#2e8b57"];
+  vol    -> pb     [label="7. hooksWatch\n   reload → live", color="#2e8b57", penwidth=1.5];
+  seed   -> vol    [style=dotted, color="#3a6ea5"];
+}

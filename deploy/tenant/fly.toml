@@ -1,0 +1,13 @@
+# Minimal config so `fly deploy --build-only` has app config to verify without
+# needing existing machines. This app ("pb-tenant-image") is only a registry
+# namespace — the image is never run here; the control plane launches it as
+# each tenant's Machine via the Machines API. Build context is the repo root
+# (the Dockerfile compiles ./cmd/tenant-supervisor), so deploy from the repo
+# root and pass --config/--dockerfile:
+#
+#   fly deploy . \
+#     --config deploy/tenant/fly.toml \
+#     --dockerfile deploy/tenant/Dockerfile \
+#     --build-only --push -a pb-tenant-image
+app = "pb-tenant-image"
+primary_region = "syd"
